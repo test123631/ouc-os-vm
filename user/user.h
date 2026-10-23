@@ -21,6 +21,7 @@ int mkdir(const char*);
 int chdir(const char*);
 int dup(int);
 int getpid(void);
+uint64 vmlookup(uint64 va, uint64 *pte_out);
 // for c1
 int ugetpid(void);
 char* sys_sbrk(int,int);

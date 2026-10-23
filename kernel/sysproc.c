@@ -113,6 +113,25 @@ sys_vmprint(void)
 uint64
 sys_vmlookup(void)
 {
-    //struct proc *p = myproc(); 
-    return 0;
+  uint64 va, pte_addr;
+  argaddr(0, &va);       // 获取第0个参数：虚拟地址
+  argaddr(1, &pte_addr); // 获取第1个参数：接收 PTE 值的用户态指针
+
+  pte_t *pte = walk(myproc()->pagetable, va, 0);
+  
+  if(pte == 0 || (*pte & PTE_V) == 0){
+    return 0; // 未映射
+  }
+
+  // 把 PTE 的值拷贝回用户态，让用户程序能看到
+  copyout(myproc()->pagetable, pte_addr, (char *)pte, sizeof(pte_t));
+  
+  // 返回物理页基地址
+  return PTE2PA(*pte);
 }
+// uint64
+// sys_vmlookup(void)
+// {
+//     //struct proc *p = myproc(); 
+//     return 0;
+// }

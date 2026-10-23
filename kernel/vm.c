@@ -468,6 +468,40 @@ ismapped(pagetable_t pagetable, uint64 va)
   return 0;
 }
 
+// // TODO: Print the page table.
+// static void
+// vmprint_walk(pagetable_t pagetable,int level)
+// {
+//   for(int i = 0; i < 512; i++){
+//     pte_t pte = pagetable[i];
+    
+//     // Skip invalid page table entries.
+//     if((pte & PTE_V) == 0)
+//       continue;
+//     // TODO:
+//     // Print indentation according to the current level.
+
+//     // TODO:
+//     // Print the PTE index, PTE value and physical address.
+
+//     // TODO:
+//     // Determine whether this PTE points to a lower-level
+//     // page table or represents a leaf mapping.
+
+//     // TODO:
+//     // If this PTE points to a lower-level page table,
+//     // recursively print that page table.
+//   }
+// }
+
+// void
+// vmprint(pagetable_t pagetable)
+// {
+//   printf("===OUC===c1: Print Page table ===\n");
+//   printf("\nTODO: <vm.c> Printing the Page table %p\n", pagetable);
+//   vmprint_walk(pagetable, 0);
+// }
+
 // TODO: Print the page table.
 static void
 vmprint_walk(pagetable_t pagetable,int level)
@@ -480,24 +514,54 @@ vmprint_walk(pagetable_t pagetable,int level)
       continue;
     // TODO:
     // Print indentation according to the current level.
-
+    // =====修改缩进：每层打印".. "，level=0也打印一组=====
+    for(int j = 0; j < 3 - level; j++){
+      if(j)
+        printf(" ");
+      printf("..");
+    }
     // TODO:
     // Print the PTE index, PTE value and physical address.
-
+    // =====格式改成 Pte 、PA，去掉超长0填充=====
+    // printf("%d: Pte %lx PA %lx\n", i, (void*)pte, (void*)PTE2PA(pte));
+    // 如果 %p 打印不对，就换成下面这行试试
+    printf("%d: Pte 0x%lx PA 0x%lx\n", i, (uint64)pte, PTE2PA(pte));
     // TODO:
     // Determine whether this PTE points to a lower-level
     // page table or represents a leaf mapping.
-
-    // TODO:
-    // If this PTE points to a lower-level page table,
-    // recursively print that page table.
+    if((pte & (PTE_R | PTE_W | PTE_X)) == 0 && level > 0){
+            vmprint_walk((pagetable_t)PTE2PA(pte), level - 1);
+}
   }
 }
+
+
 
 void
 vmprint(pagetable_t pagetable)
 {
-  printf("===OUC===c1: Print Page table ===\n");
-  printf("\nTODO: <vm.c> Printing the Page table %p\n", pagetable);
-  vmprint_walk(pagetable, 0);
+  printf("===OUC===c1: Page table ===\n");
+  // 删掉原来TODO行
+  printf("\nPrinting the Page table %p\n", pagetable);
+  vmprint_walk(pagetable, 2); // level=2，Sv39根页表
+}
+
+
+
+uint64
+vmlookup(pagetable_t pagetable, uint64 va)
+{
+  pte_t *pte;
+
+  if(va >= MAXVA)
+    return 0;
+
+  pte = walk(pagetable, va, 0); // 0 表示不分配新页表
+  if(pte == 0)
+    return 0;
+  if((*pte & PTE_V) == 0)
+    return 0;
+  
+  // 返回物理地址
+  return PTE2PA(*pte);
 }

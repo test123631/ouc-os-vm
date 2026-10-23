@@ -5,6 +5,7 @@
 #include "spinlock.h"
 #include "proc.h"
 #include "defs.h"
+#include "usyscall.h"
 
 struct cpu cpus[NCPU];
 
@@ -133,7 +134,16 @@ found:
   }
 
   // TODO: allocate a user syscall page
-
+   // 1. 分配物理页
+  if((p->usyscall = (struct usyscall *)kalloc()) == 0){
+    freeproc(p);         // 失败则清理已分配的 trapframe 等
+    release(&p->lock);
+    return 0;
+  }
+  // 2. 将当前进程的 pid 写入该共享页
+  p->usyscall->pid = p->pid;
+  // 3. 额外要求：打印 USYSCALL 的虚拟地址
+  printf("USYSCALL VA : 0x%lx\n", USYSCALL);
 
   // An empty user page table.
   p->pagetable = proc_pagetable(p);
@@ -159,6 +169,10 @@ static void
 freeproc(struct proc *p)
 {
   // TODO: free the user syscall page
+  // 释放 USYSCALL 对应的物理内存，并把指针置空
+  if(p->usyscall)
+    kfree((void*)p->usyscall);
+  p->usyscall = 0;
   if(p->trapframe)
     kfree((void*)p->trapframe);
   p->trapframe = 0;
@@ -207,7 +221,18 @@ proc_pagetable(struct proc *p)
   }
 
   // TODO: map the user syscall page
-
+  if(mappages(pagetable, USYSCALL, PGSIZE,
+              (uint64)(p->usyscall), PTE_R | PTE_U) < 0){
+    // 错误处理：
+    // 1. 解除刚刚建立失败的映射（清理页表中的残留项）
+    uvmunmap(pagetable, TRAMPOLINE, 1, 0);
+    uvmunmap(pagetable, TRAPFRAME, 1, 0);
+    // 2. 释放这个空页表本身占用的内存
+    uvmfree(pagetable, 0);
+    return 0;
+  }
+  // 建立好映射后，把最新的 PID 塞进去
+  p->usyscall->pid = p->pid;
   return pagetable;
 }
 
@@ -217,6 +242,8 @@ void
 proc_freepagetable(pagetable_t pagetable, uint64 sz)
 {
   //TODO: unmap the user syscall page
+  //解除 USYSCALL 虚拟地址到物理页的映射（不释放物理页）
+  uvmunmap(pagetable, USYSCALL, 1, 0);
   uvmunmap(pagetable, TRAMPOLINE, 1, 0);
   uvmunmap(pagetable, TRAPFRAME, 1, 0);
   uvmfree(pagetable, sz);
