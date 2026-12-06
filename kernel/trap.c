@@ -66,7 +66,18 @@ usertrap(void)
     intr_on();
 
     syscall();
-  } else if((which_dev = devintr()) != 0){
+  }
+  else if(r_scause() == 13 || r_scause() == 15){
+    // page fault
+
+    uint64 va = r_stval();
+
+    if(vmfault(p->pagetable, va, r_scause() == 13) == 0){
+      setkilled(p);
+    }
+
+  } 
+  else if((which_dev = devintr()) != 0){
     // ok
   } else {
     printf("usertrap(): unexpected scause 0x%lx pid=%d\n", r_scause(), p->pid);

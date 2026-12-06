@@ -51,6 +51,51 @@ sys_sbrk(void)
   return addr;
 }
 
+
+// uint64
+// sys_sbrk(void)
+// {
+//   uint64 addr;
+//   uint64 new_sz;
+//   int n;
+//   int flag;
+//   struct proc *p = myproc();
+
+//   // Get system call arguments.
+//   argint(0, &n);
+//   argint(1, &flag);
+
+//   addr = p->sz;
+
+//   if(flag == SBRK_EAGER){
+//     // Eager allocation.
+//     if(growproc(n) < 0)
+//       return -1;
+
+//   } else if(flag == SBRK_LAZY){
+//     if(n < 0){
+//       // Shrink memory.
+//       if(growproc(n) < 0)
+//         return -1;
+//     } else if(n > 0){
+//       // Lazy allocation: only increase virtual memory size.
+//       new_sz = p->sz + (uint64)n;
+
+//       if(new_sz < p->sz || new_sz > TRAPFRAME)
+//         return -1;
+
+//       p->sz = new_sz;
+//     }
+
+//   } else {
+//     return -1;
+//   }
+
+//   return addr;
+// }
+
+
+
 uint64
 sys_pause(void)
 {
