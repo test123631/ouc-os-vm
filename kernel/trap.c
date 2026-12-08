@@ -75,7 +75,10 @@ usertrap(void)
     //   1. The faulting virtual address is in stval.
     //   2. vmfault() performs lazy allocation.
     //   3. The process should be killed if the fault cannot be handled.
-    setkilled(p);
+    if(vmfault(p->pagetable, r_stval(), 
+               (r_scause() == 13) ? 1 : 0) == 0) {
+      setkilled(p);
+    }
   } else {
     printf("usertrap(): unexpected scause 0x%lx pid=%d\n", r_scause(), p->pid);
     printf("            sepc=0x%lx stval=0x%lx\n", r_sepc(), r_stval());

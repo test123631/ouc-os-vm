@@ -453,7 +453,39 @@ uint64
 vmfault(pagetable_t pagetable, uint64 va, int read)
 {
   // TODO(C2): implement lazy allocation on page fault.
-  return 0;
+    struct proc *p = myproc();
+  uint64 mem;
+  pte_t *pte;
+
+  // 检查虚拟地址是否合法
+  if(va >= p->sz || va >= MAXVA)
+    return 0;
+
+  // 将虚拟地址向下对齐到页面边界
+  va = PGROUNDDOWN(va);
+
+  // 检查该页面是否已经建立映射
+  pte = walk(pagetable, va, 0);
+  if(pte != 0 && (*pte & PTE_V))
+    return 0;
+
+  // 分配一个物理页面
+  mem = (uint64)kalloc();
+  if(mem == 0)
+    return 0;
+
+  // 将物理页面清零
+  memset((void *)mem, 0, PGSIZE);
+
+  // 建立虚拟地址与物理地址之间的映射
+  if(mappages(pagetable, va, PGSIZE, mem,
+              PTE_R | PTE_W | PTE_U) != 0){
+    kfree((void *)mem);
+    return 0;
+  }
+
+  return mem;
+
 }
 
 int
